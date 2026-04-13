@@ -1,0 +1,64 @@
+{
+  "history_id": "245eef101d8048d489180925d61a5e9b",
+  "task_id": "task-live-progress",
+  "stored_at": "2026-04-12T17:43:24.821322+00:00",
+  "status": "completed",
+  "decision": "BUY",
+  "request": {
+    "ticker": "000550.sz",
+    "date": "2026-04-12",
+    "selected_analysts": [
+      "market",
+      "news"
+    ]
+  },
+  "symbol": {
+    "ticker": "000550.SZ"
+  },
+  "symbol_sources": {},
+  "market_context": {},
+  "config_used": {},
+  "run_meta": {
+    "current_stage": "portfolio_decision",
+    "completed_stage_count": 5,
+    "total_stage_count": 5,
+    "trace_steps": 4
+  },
+  "decision_summary": {
+    "label": "BUY",
+    "rationale": "done"
+  },
+  "stages": [
+    {
+      "id": "symbol_validation",
+      "status": "completed",
+      "summary": "done"
+    },
+    {
+      "id": "market_intake",
+      "status": "completed",
+      "summary": "done"
+    },
+    {
+      "id": "research_debate",
+      "status": "completed",
+      "summary": "done"
+    },
+    {
+      "id": "risk_review",
+      "status": "completed",
+      "summary": "done"
+    },
+    {
+      "id": "portfolio_decision",
+      "status": "completed",
+      "summary": "done"
+    }
+  ],
+  "workflow": [],
+  "dataflows": [],
+  "node_outputs": [],
+  "trace": [],
+  "final_state": {},
+  "error": {}
+}

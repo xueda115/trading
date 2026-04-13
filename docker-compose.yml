@@ -1,0 +1,26 @@
+services:
+  tradingagents-api:
+    container_name: tradingagents-api
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - TZ=Asia/Shanghai
+      - TRADINGAGENTS_RESULTS_DIR=/data/results
+    volumes:
+      - ./data:/data
+    networks:
+      openclaw_via_bypass:
+        ipv4_address: 192.168.3.121
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18080/health').read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+networks:
+  openclaw_via_bypass:
+    external: true

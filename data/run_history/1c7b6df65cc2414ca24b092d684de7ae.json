@@ -1,0 +1,34 @@
+{
+  "history_id": "1c7b6df65cc2414ca24b092d684de7ae",
+  "task_id": "e091776a646d4276aa50d5920fc451a2",
+  "stored_at": "2026-04-13T07:16:10.653022+00:00",
+  "status": "failed",
+  "request": {
+    "ticker": "600519.sS",
+    "date": "2026-04-12",
+    "debug": false,
+    "selected_analysts": [
+      "market",
+      "news"
+    ]
+  },
+  "symbol": {},
+  "decision": "ERROR",
+  "decision_summary": {
+    "label": "ERROR",
+    "rationale": "TradingAgents run failed: Error code: 401 - {'error': {'message': 'Incorrect API key provided: e616f481****************************************************ae29. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}"
+  },
+  "run_meta": {
+    "status": "FAILED"
+  },
+  "stages": [],
+  "workflow": [],
+  "dataflows": [],
+  "node_outputs": [],
+  "trace": [],
+  "final_state": {},
+  "error": {
+    "detail": "TradingAgents run failed: Error code: 401 - {'error': {'message': 'Incorrect API key provided: e616f481****************************************************ae29. You can find your API key at https://platform.openai.com/account/api-keys.', 'type': 'invalid_request_error', 'param': None, 'code': 'invalid_api_key'}}",
+    "status_code": 500
+  }
+}
