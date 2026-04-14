@@ -1,0 +1,28 @@
+.git
+.gitignore
+.worktrees
+
+# Python
+**/__pycache__/
+**/*.pyc
+
+# Local env / logs
+.env
+.env.*
+.uvicorn.log
+.venv
+
+# Runtime data (mounted as volume)
+data/
+results/
+
+# Next.js
+web/node_modules/
+web/.next/
+web/out/
+
+# Claude/agent artifacts
+.claude/
+.omc/
+.codex
+.worktree/

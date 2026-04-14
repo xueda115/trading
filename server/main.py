@@ -22,12 +22,18 @@ except Exception:  # pragma: no cover - optional dependency in tests
 
 try:
     from fastapi import FastAPI, HTTPException  # type: ignore
-    from fastapi.responses import HTMLResponse  # type: ignore
+    from fastapi.responses import HTMLResponse, FileResponse, RedirectResponse  # type: ignore
 except Exception:  # pragma: no cover - minimal stubs for HTML-only tests
     class HTTPException(Exception):
         pass
 
     class HTMLResponse(str):
+        pass
+
+    class FileResponse(str):
+        pass
+
+    class RedirectResponse(str):
         pass
 
     class FastAPI:  # minimal decorator stubs
@@ -37,11 +43,13 @@ except Exception:  # pragma: no cover - minimal stubs for HTML-only tests
         def get(self, *args, **kwargs):
             def _wrap(fn):
                 return fn
+
             return _wrap
 
         def post(self, *args, **kwargs):
             def _wrap(fn):
                 return fn
+
             return _wrap
 
 try:
@@ -4159,13 +4167,114 @@ def api_v1_stock(ticker: str) -> Dict[str, Any]:
     return stock_v1_detail(ticker)
 
 
-@app.get("/", response_class=HTMLResponse)
-def index() -> str:
-    return INDEX_HTML
+def _web_out_dir() -> Path:
+    # Next.js static export output
+    return Path(__file__).resolve().parent.parent / "web" / "out"
 
 
-@app.get("/stock/{ticker}", response_class=HTMLResponse)
-def stock_detail_page(ticker: str) -> str:
+def _web_out_exists() -> bool:
+    try:
+        out_dir = _web_out_dir()
+        return out_dir.exists() and out_dir.is_dir()
+    except Exception:
+        return False
+
+
+def _serve_web_index() -> FileResponse:
+    out_dir = _web_out_dir()
+    index_path = out_dir / "index.html"
+    if not index_path.exists():
+        raise HTTPException(status_code=404, detail="web UI not built")
+    return FileResponse(str(index_path))
+
+
+def _serve_web_subdir_index(subdir: str) -> FileResponse:
+    out_dir = _web_out_dir()
+    index_path = out_dir / subdir / "index.html"
+    if not index_path.exists():
+        return _serve_web_index()
+    return FileResponse(str(index_path))
+
+
+@app.get("/_next/{path:path}")
+def next_assets(path: str):
+    out_dir = _web_out_dir()
+    file_path = out_dir / "_next" / path
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="asset not found")
+    return FileResponse(str(file_path))
+
+
+@app.get("/favicon.ico")
+def next_favicon():
+    out_dir = _web_out_dir()
+    file_path = out_dir / "favicon.ico"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="asset not found")
+    return FileResponse(str(file_path))
+
+
+@app.get("/{asset}.svg")
+def next_svg_assets(asset: str):
+    out_dir = _web_out_dir()
+    file_path = out_dir / f"{asset}.svg"
+    if not file_path.exists():
+        raise HTTPException(status_code=404, detail="asset not found")
+    return FileResponse(str(file_path))
+
+
+@app.get("/history")
+def history_page() -> Any:
+    if _web_out_exists():
+        return RedirectResponse(url="/history/")
+    return HTMLResponse(HISTORY_HTML)
+
+
+@app.get("/history/")
+def history_page_slash() -> Any:
+    if _web_out_exists():
+        return _serve_web_subdir_index("history")
+    return HTMLResponse(HISTORY_HTML)
+
+
+@app.get("/stock")
+def stock_page() -> Any:
+    if _web_out_exists():
+        return RedirectResponse(url="/stock/")
+    return HTMLResponse(STOCK_DETAIL_HTML)
+
+
+@app.get("/stock/")
+def stock_page_slash() -> Any:
+    if _web_out_exists():
+        return _serve_web_subdir_index("stock")
+    return HTMLResponse(STOCK_DETAIL_HTML)
+
+
+@app.get("/")
+def index() -> Any:
+    if _web_out_exists():
+        return _serve_web_index()
+    return HTMLResponse(INDEX_HTML)
+
+
+@app.get("/watchlist")
+def watchlist_page() -> Any:
+    if _web_out_exists():
+        return RedirectResponse(url="/watchlist/")
+    raise HTTPException(status_code=404, detail="not found")
+
+
+@app.get("/watchlist/")
+def watchlist_page_slash() -> Any:
+    if _web_out_exists():
+        return _serve_web_subdir_index("watchlist")
+    raise HTTPException(status_code=404, detail="not found")
+
+
+@app.get("/stock/{ticker}")
+def stock_detail_page(ticker: str) -> Any:
+    # For now, keep existing HTML template; Next route doesn't exist yet.
     return STOCK_DETAIL_HTML
 
 
@@ -4527,11 +4636,6 @@ def history_search(ticker: str, date: str) -> List[Dict[str, Any]]:
 @app.get("/history/{history_id}/payload")
 def history_payload(history_id: str) -> Dict[str, Any]:
     return _load_history_payload(history_id)
-
-
-@app.get("/history", response_class=HTMLResponse)
-def history_page() -> str:
-    return HISTORY_HTML
 
 
 @app.get("/history/{history_id}", response_class=HTMLResponse)

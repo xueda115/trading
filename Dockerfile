@@ -1,3 +1,16 @@
+FROM node:20-slim AS web-builder
+
+ENV NEXT_TELEMETRY_DISABLED=1
+
+WORKDIR /build/web
+
+COPY web/package.json web/package-lock.json /build/web/
+RUN npm ci
+
+COPY web /build/web
+RUN npm run build
+
+
 FROM python:3.12-slim AS builder
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -33,6 +46,7 @@ USER appuser
 WORKDIR /home/appuser/app
 
 COPY --from=builder --chown=appuser:appuser /build/server /home/appuser/app/server
+COPY --from=web-builder --chown=appuser:appuser /build/web/out /home/appuser/app/web/out
 
 EXPOSE 18080
 

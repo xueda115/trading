@@ -5,8 +5,10 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: unless-stopped
+    # Optional: local .env for development; do not require it to exist.
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - TZ=Asia/Shanghai
       - TRADINGAGENTS_RESULTS_DIR=/data/results
