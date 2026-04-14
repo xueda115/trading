@@ -3976,6 +3976,189 @@ def _build_stages(node_outputs: List[Dict[str, Any]], trace: List[Dict[str, Any]
     return stages
 
 
+def _v1_parse_iso(ts: str) -> Optional[datetime]:
+    if not ts:
+        return None
+    try:
+        return datetime.fromisoformat(ts)
+    except Exception:
+        return None
+
+
+def _v1_now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _v1_watchlist_records_from_history() -> List[Dict[str, Any]]:
+    """Derive a watchlist from run_history/index.json.
+
+    We keep the most recent record per ticker (case-insensitive), ordered by recency.
+    """
+
+    rows = _read_history_index()
+    seen: set[str] = set()
+    records: List[Dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        raw = row.get("normalized_symbol") or row.get("ticker") or ""
+        ticker = str(raw).strip()
+        if not ticker:
+            continue
+        key = ticker.upper()
+        if key in seen:
+            continue
+        seen.add(key)
+        records.append(row)
+    return records
+
+
+def _v1_recommendation_label(decision: str) -> str:
+    d = (decision or "").strip().upper()
+    if d == "BUY":
+        return "买入"
+    if d == "SELL":
+        return "卖出"
+    if d == "HOLD":
+        return "持有"
+    if d == "UNKNOWN":
+        return "观望"
+    return d or "观望"
+
+
+def _v1_data_status(updated_at: Optional[str]) -> str:
+    dt = _v1_parse_iso(updated_at or "")
+    if not dt:
+        return "partial"
+    age_seconds = (datetime.now(timezone.utc) - dt).total_seconds()
+    return "ready" if age_seconds <= 24 * 3600 else "stale"
+
+
+def home_v1_data() -> Dict[str, Any]:
+    records = _v1_watchlist_records_from_history()
+    preview = [
+        {
+            "ticker": str(r.get("normalized_symbol") or r.get("ticker") or "").strip(),
+            "recommendation": str(r.get("decision") or "UNKNOWN"),
+            "recommendation_label": _v1_recommendation_label(str(r.get("decision") or "UNKNOWN")),
+            "updated_at": r.get("created_at") or _v1_now_iso(),
+        }
+        for r in records[:5]
+    ]
+
+    return {
+        "watchlist_count": len(records),
+        "market_summary": {
+            "updated_at": _v1_now_iso(),
+            "items": [
+                {"label": "市场概览", "value": "暂无聚合行情（V1 占位）"},
+            ],
+        },
+        "macro_summary": {
+            "updated_at": _v1_now_iso(),
+            "items": [
+                {"label": "宏观概览", "value": "暂无聚合宏观（V1 占位）"},
+            ],
+        },
+        "watchlist_preview": preview,
+    }
+
+
+def watchlist_v1_list(page: int = 1, page_size: int = 20) -> Dict[str, Any]:
+    page = int(page or 1)
+    page_size = int(page_size or 20)
+    if page < 1:
+        page = 1
+    if page_size < 1:
+        page_size = 1
+    if page_size > 200:
+        page_size = 200
+
+    records = _v1_watchlist_records_from_history()
+    total = len(records)
+    start = (page - 1) * page_size
+    end = start + page_size
+
+    items = []
+    for r in records[start:end]:
+        ticker = str(r.get("normalized_symbol") or r.get("ticker") or "").strip()
+        decision = str(r.get("decision") or "UNKNOWN")
+        updated_at = r.get("created_at")
+        items.append(
+            {
+                "ticker": ticker,
+                "recommendation": decision,
+                "recommendation_label": _v1_recommendation_label(decision),
+                "analysis_date": r.get("analysis_date") or "",
+                "updated_at": updated_at or _v1_now_iso(),
+                "data_status": _v1_data_status(updated_at),
+            }
+        )
+
+    return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+def stock_v1_detail(ticker: str) -> Dict[str, Any]:
+    t = (ticker or "").strip()
+    if not t:
+        now = _v1_now_iso()
+        return {
+            "ticker": "",
+            "summary": "ticker is required",
+            "recommendation_label": "观望",
+            "updated_at": now,
+            "data_status": "error",
+        }
+
+    t_upper = t.upper()
+    latest = None
+    for row in _read_history_index():
+        if not isinstance(row, dict):
+            continue
+        row_tickers = {
+            str(row.get("ticker") or "").strip().upper(),
+            str(row.get("normalized_symbol") or "").strip().upper(),
+        }
+        if t_upper in row_tickers:
+            latest = row
+            break
+
+    if not latest:
+        now = _v1_now_iso()
+        return {
+            "ticker": t_upper,
+            "summary": "暂无该标的研究记录。",
+            "recommendation_label": "观望",
+            "updated_at": now,
+            "data_status": "error",
+        }
+
+    decision = str(latest.get("decision") or "UNKNOWN")
+    updated_at = latest.get("created_at") or _v1_now_iso()
+    return {
+        "ticker": t_upper,
+        "summary": str(latest.get("summary") or ""),
+        "recommendation_label": _v1_recommendation_label(decision),
+        "updated_at": updated_at,
+        "data_status": _v1_data_status(str(updated_at)),
+    }
+
+
+@app.get("/api/v1/home")
+def api_v1_home() -> Dict[str, Any]:
+    return home_v1_data()
+
+
+@app.get("/api/v1/watchlist")
+def api_v1_watchlist(page: int = 1, page_size: int = 20) -> Dict[str, Any]:
+    return watchlist_v1_list(page=page, page_size=page_size)
+
+
+@app.get("/api/v1/stock/{ticker}")
+def api_v1_stock(ticker: str) -> Dict[str, Any]:
+    return stock_v1_detail(ticker)
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
     return INDEX_HTML
