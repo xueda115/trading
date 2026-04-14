@@ -1,5 +1,9 @@
 .worktrees/
 
+# Claude / local agent artifacts
+.claude/
+.omc/
+
 # Next.js / Node
 web/node_modules/
 web/.next/
