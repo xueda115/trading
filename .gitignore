@@ -1,1 +1,14 @@
 .worktrees/
+
+# Next.js / Node
+web/node_modules/
+web/.next/
+web/out/
+web/.env*
+
+# Local tooling
+.uvicorn.log
+
+# Python cache
+__pycache__/
+*.pyc
