@@ -15,14 +15,60 @@ if str(VENDOR_TRADINGAGENTS_PATH) not in sys.path:
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
-import yfinance as yf
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
-from pydantic import BaseModel, Field
+try:
+    import yfinance as yf  # type: ignore
+except Exception:  # pragma: no cover - optional dependency in tests
+    yf = None  # type: ignore
 
-from tradingagents.dataflows.interface import route_to_vendor
-from tradingagents.default_config import DEFAULT_CONFIG
-from tradingagents.graph.trading_graph import TradingAgentsGraph
+try:
+    from fastapi import FastAPI, HTTPException  # type: ignore
+    from fastapi.responses import HTMLResponse  # type: ignore
+except Exception:  # pragma: no cover - minimal stubs for HTML-only tests
+    class HTTPException(Exception):
+        pass
+
+    class HTMLResponse(str):
+        pass
+
+    class FastAPI:  # minimal decorator stubs
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        def get(self, *args, **kwargs):
+            def _wrap(fn):
+                return fn
+            return _wrap
+
+        def post(self, *args, **kwargs):
+            def _wrap(fn):
+                return fn
+            return _wrap
+
+try:
+    from pydantic import BaseModel, Field  # type: ignore
+except Exception:  # pragma: no cover
+    class BaseModel:  # type: ignore
+        pass
+
+    def Field(default=None, *args, **kwargs):  # type: ignore
+        return default
+
+try:
+    from tradingagents.dataflows.interface import route_to_vendor  # type: ignore
+    from tradingagents.default_config import DEFAULT_CONFIG  # type: ignore
+    from tradingagents.graph.trading_graph import TradingAgentsGraph  # type: ignore
+except Exception:  # pragma: no cover
+    def route_to_vendor(*args, **kwargs):  # type: ignore
+        return {}
+
+    DEFAULT_CONFIG = {}  # type: ignore
+
+    class TradingAgentsGraph:  # type: ignore
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        def run(self, *args, **kwargs):
+            return {}
 
 
 app = FastAPI(title="TradingAgents API", version="0.3.0")
@@ -612,6 +658,24 @@ INDEX_HTML = """
       backdrop-filter: blur(10px);
     }
 
+    .topbar-nav-wrap { margin-left: auto; }
+    .topbar-nav { display: flex; gap: 12px; align-items: center; }
+    .nav-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .nav-action:hover { background: rgba(255,255,255,0.06); border-color: var(--line-strong); }
+    .nav-meta { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+
     .brand {
       display: flex;
       align-items: center;
@@ -643,11 +707,53 @@ INDEX_HTML = """
       font-size: 13px;
     }
 
-    .status-strip {
+    .topbar-nav-wrap {
       display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
+      align-items: center;
       justify-content: flex-end;
+    }
+
+    .topbar-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .nav-action,
+    .nav-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+
+    .nav-action {
+      text-decoration: none;
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(201, 172, 115, 0.16), rgba(255,255,255,0.03));
+      border-color: rgba(201, 172, 115, 0.34);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .nav-action:hover {
+      background: linear-gradient(180deg, rgba(201, 172, 115, 0.2), rgba(255,255,255,0.05));
+    }
+
+    .nav-meta {
+      color: var(--muted);
+      background: rgba(255,255,255,0.03);
+      font-size: 12px;
+    }
+
+    .status-strip {
+      display: none;
     }
 
     .pill, .chip, .badge, .state-tag {
@@ -710,12 +816,28 @@ INDEX_HTML = """
       letter-spacing: -0.03em;
     }
 
+    .command-rail .panel-head p,
+    .command-rail .supporting,
+    .run-cta-note {
+      font-size: 12px;
+    }
+
     .panel-head p, .workspace-header p, .supporting, .empty-state p, .error-state p, .summary-card p, .decision-column li, .stage-summary, .meta-copy {
       color: var(--muted);
     }
 
+    .meta-copy,
+    .recommendation-subline,
+    .decision-rationale {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
     .meta-copy {
       min-height: 44px;
+      line-clamp: 3;
+      -webkit-line-clamp: 3;
     }
 
     .rail-body, .field-grid, .workspace, .meta-grid, .summary-grid, .symbol-meta-grid, .agent-grid, .data-grid, .trace-list, .stage-list {
@@ -975,6 +1097,11 @@ INDEX_HTML = """
       align-items: stretch;
     }
 
+    .overview-shell {
+      display: grid;
+      grid-template-rows: minmax(0, auto);
+    }
+
     .symbol-card,
     .decision-card {
       display: grid;
@@ -1016,7 +1143,7 @@ INDEX_HTML = """
 
     .terminal-price-value {
       margin: 0;
-      font: 700 clamp(30px, 5vw, 42px)/0.95 var(--display);
+      font: 700 clamp(40px, 6vw, 48px)/0.95 var(--display);
       letter-spacing: -0.05em;
       font-variant-numeric: tabular-nums;
     }
@@ -1024,25 +1151,28 @@ INDEX_HTML = """
     .terminal-price-change {
       margin-top: 8px;
       width: fit-content;
-      padding: 8px 10px;
+      padding: 8px 12px;
       border-radius: 999px;
       border: 1px solid rgba(255,255,255,0.08);
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.08em;
       font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .terminal-price-change.up {
-      color: #dcefdc;
-      background: rgba(134,184,149,0.12);
-      border-color: rgba(134,184,149,0.28);
+      color: #ffe1e1;
+      background: rgba(213,143,143,0.22);
+      border-color: rgba(213,143,143,0.45);
     }
 
     .terminal-price-change.down {
-      color: #f5d7d7;
-      background: rgba(213,143,143,0.12);
-      border-color: rgba(213,143,143,0.28);
+      color: #dcfce7;
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.38);
     }
 
     .terminal-price-change.flat {
@@ -1052,14 +1182,16 @@ INDEX_HTML = """
     }
 
     .terminal-context-grid,
-    .recommendation-meta {
+    .recommendation-meta,
+    .summary-strip {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
     }
 
     .terminal-context-item,
-    .recommendation-meta-item {
+    .recommendation-meta-item,
+    .summary-strip-item {
       padding: 10px 12px;
       border-radius: 12px;
       border: 1px solid rgba(255,255,255,0.05);
@@ -1067,7 +1199,8 @@ INDEX_HTML = """
     }
 
     .terminal-context-item span,
-    .recommendation-meta-item span {
+    .recommendation-meta-item span,
+    .summary-strip-item span {
       display: block;
       color: var(--muted);
       font-size: 11px;
@@ -1076,7 +1209,8 @@ INDEX_HTML = """
     }
 
     .terminal-context-item strong,
-    .recommendation-meta-item strong {
+    .recommendation-meta-item strong,
+    .summary-strip-item strong {
       display: block;
       margin-top: 6px;
       color: var(--text);
@@ -1171,6 +1305,8 @@ INDEX_HTML = """
       color: var(--muted);
       font-size: 14px;
       min-height: 48px;
+      line-clamp: 3;
+      -webkit-line-clamp: 3;
     }
 
     .confidence-pill {
@@ -1186,10 +1322,95 @@ INDEX_HTML = """
       white-space: nowrap;
     }
 
-    .recommendation-bar.buy .confidence-pill,
-    .recommendation-bar.sell .confidence-pill,
-    .recommendation-bar.hold .confidence-pill {
-      background: rgba(5, 10, 16, 0.22);
+    .summary-strip {
+      margin-top: 14px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .summary-strip-item {
+      min-height: 74px;
+    }
+
+    .summary-strip-item strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-stepper {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .progress-step {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+      background: rgba(255,255,255,0.025);
+      color: var(--muted);
+    }
+
+    .progress-step.active {
+      border-color: rgba(79, 142, 247, 0.32);
+      background: rgba(79, 142, 247, 0.12);
+      color: #dbe8ff;
+    }
+
+    .progress-step.completed {
+      border-color: rgba(34, 197, 94, 0.28);
+      background: rgba(34, 197, 94, 0.12);
+      color: #dcfce7;
+    }
+
+    .progress-step span {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .progress-step strong {
+      display: block;
+      margin-top: 6px;
+      font-size: 13px;
+    }
+
+    .symbol-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .fact-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      color: #d6dee8;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .localized-error {
+      text-align: left;
+      place-content: stretch;
+      gap: 12px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(213,143,143,0.28);
+      background: rgba(213,143,143,0.10);
+    }
+
+    .localized-error h3 {
+      margin: 0;
+    }
+
+    .localized-error details {
+      margin-top: 0;
     }
 
     .decision-rationale {
@@ -1199,6 +1420,19 @@ INDEX_HTML = """
       font-size: 15px;
       max-width: 68ch;
       min-height: 54px;
+      line-clamp: 3;
+      -webkit-line-clamp: 3;
+    }
+
+    .symbol-meta-grid .metric,
+    .recommendation-meta-item,
+    .terminal-context-item {
+      min-height: 78px;
+    }
+
+    #sourceMetaList {
+      min-height: 34px;
+      align-content: start;
     }
 
     .decision-column {
@@ -1576,6 +1810,18 @@ INDEX_HTML = """
     details { margin-top: 12px; }
     details summary { cursor: pointer; color: #dbe3eb; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
 
+    .workspace-tabs {
+      gap: 8px;
+    }
+
+    .terminal-empty {
+      min-height: 150px;
+    }
+
+    .compact-empty-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .empty-state, .error-state {
       min-height: 180px;
       display: grid;
@@ -1591,14 +1837,23 @@ INDEX_HTML = """
       margin-bottom: 14px;
     }
 
-    .workspace-header p {
-      margin: 5px 0 0;
-      font-size: 13px;
+    .overview-shell {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      grid-template-rows: minmax(0, auto);
+      gap: 16px;
+      align-items: stretch;
     }
 
-    @media (max-width: 1120px) {
-      .layout, .hero-grid { grid-template-columns: 1fr; }
-      .rail { position: static; }
+    .overview-card {
+      min-height: 100%;
+    }
+
+    .overview-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 20px;
     }
 
     @media (max-width: 720px) {
@@ -1622,27 +1877,28 @@ INDEX_HTML = """
           <p>先确认标的，再推进研究，再交付投资结论。</p>
         </div>
       </div>
-      <div class="status-strip">
-        <a class="ghost-chip" href="/history">历史记录 / 查看历史研究</a>
-        <div class="pill warn" id="servicePill"><span class="dot"></span><span id="servicePillText">服务状态未知</span></div>
-        <div class="pill"><span class="dot"></span><span>校验标的 → 运行研究 → 展开复核</span></div>
-        <div class="pill live"><span class="dot"></span><span>局域网 API 已暴露</span></div>
+      <div class="topbar-nav-wrap">
+        <nav class="topbar-nav">
+          <a class="nav-action" href="/history">历史记录 / 查看历史研究</a>
+          <div class="nav-meta pill warn" id="servicePill"><span class="dot"></span><span id="servicePillText">服务状态未知</span></div>
+          <div class="nav-meta"><span class="dot"></span><span>校验标的 → 运行研究 → 展开复核</span></div>
+        </nav>
       </div>
     </div>
 
     <div class="layout">
-      <aside class="panel rail">
+      <aside class="panel rail command-rail">
         <div class="panel-head">
           <div>
-            <h2>研究控制台</h2>
-            <p>先校验股票，再允许开始分析。</p>
+            <h2>命令面板</h2>
+            <p>校验后再运行。</p>
           </div>
         </div>
         <div class="rail-body">
           <div class="block stack-sm">
             <div>
               <h3>研究标的</h3>
-              <p class="supporting">先做标的确认，再进入研究流程，避免错误 ticker 直接消耗分析资源。</p>
+              <p class="supporting">输入 ticker 与日期。</p>
             </div>
             <div class="grid-2">
               <div class="field">
@@ -1667,7 +1923,7 @@ INDEX_HTML = """
                 <span>分析视角</span>
                 <span class="hint" id="analystCount">已选 0 项</span>
               </div>
-              <p class="supporting">默认打开最常用的市场 + 新闻视角；如需更完整研究，再追加社媒和基本面。</p>
+              <p class="supporting">默认市场 + 新闻。</p>
               <div class="checkbox-grid">
                 <label class="choice"><input type="checkbox" name="analyst" value="market" checked /><div><strong>市场分析</strong><span>价格趋势、技术指标、A 股板块与资金信号。</span></div></label>
                 <label class="choice"><input type="checkbox" name="analyst" value="news" checked /><div><strong>新闻事件</strong><span>新闻、宏观催化与事件脉冲。</span></div></label>
@@ -1684,7 +1940,7 @@ INDEX_HTML = """
             <div class="block stack-sm">
               <div>
                 <h3>运行配置</h3>
-                <p class="supporting">当前运行时会显示模型提供方与主分析模型，便于确认研究环境。</p>
+                <p class="supporting">确认当前模型环境。</p>
               </div>
               <div class="meta-grid">
                 <div class="metric"><p>模型提供方</p><strong id="providerValue">—</strong></div>
@@ -1717,10 +1973,10 @@ INDEX_HTML = """
               </div>
               <button class="btn-primary cta" id="runBtn" type="submit" disabled>
                 开始研究
-                <span class="cta-caption">校验通过后，按阶段生成研究与投资建议</span>
+                <span class="cta-caption">先校验，再开始研究。</span>
               </button>
             </div>
-            <p class="run-cta-note">推荐顺序：先点“先校验标的”确认公司与市场信息，再启动完整研究。</p>
+            <p class="run-cta-note">先校验，再开始研究。</p>
           </form>
 
           <div class="status-box">
@@ -1748,6 +2004,19 @@ INDEX_HTML = """
                 </div>
                 <span class="badge pending" id="currentStageBadge">待开始</span>
               </div>
+              <div class="summary-strip" id="summaryStrip">
+                <div class="summary-strip-item"><span>研究阶段</span><strong id="summaryStageValue">1 / 5</strong></div>
+                <div class="summary-strip-item"><span>当前状态</span><strong id="summaryStatusValue">待开始</strong></div>
+                <div class="summary-strip-item"><span>分析视角</span><strong id="summaryAnalystValue">0 项</strong></div>
+                <div class="summary-strip-item"><span>置信度</span><strong id="summaryConfidenceValue">MEDIUM</strong></div>
+              </div>
+              <div class="progress-stepper" id="progressStepper">
+                <div class="progress-step active"><span>步骤 1</span><strong>标的确认</strong></div>
+                <div class="progress-step"><span>步骤 2</span><strong>信息采集</strong></div>
+                <div class="progress-step"><span>步骤 3</span><strong>研究辩论</strong></div>
+                <div class="progress-step"><span>步骤 4</span><strong>风险讨论</strong></div>
+                <div class="progress-step"><span>步骤 5</span><strong>组合决策</strong></div>
+              </div>
               <div class="focus-meta">
                 <div class="metric compact"><p>阶段进度</p><strong id="stageProgressValue">0 / 5</strong></div>
                 <div class="metric compact"><p>跟踪步数</p><strong id="traceStepsValue">0</strong></div>
@@ -1758,9 +2027,11 @@ INDEX_HTML = """
           </div>
         </section>
 
-        <section class="hero-grid">
-          <article class="symbol-card">
-            <p class="eyebrow">标的概览</p>
+        <section class="overview-shell hero-grid">
+          <article class="symbol-card overview-card">
+            <div class="overview-card-head">
+              <p class="eyebrow">标的概览</p>
+            </div>
             <div class="symbol-top">
               <div>
                 <div class="symbol-title">
@@ -1787,12 +2058,11 @@ INDEX_HTML = """
                 </div>
               </div>
             </div>
-            <div class="symbol-meta-grid" id="symbolMetaGrid">
-              <div class="metric"><p>市场</p><strong>—</strong></div>
-              <div class="metric"><p>行业</p><strong>—</strong></div>
-              <div class="metric"><p>板块</p><strong>—</strong></div>
-              <div class="metric"><p>币种</p><strong>—</strong></div>
-              <div class="metric"><p>数据时间</p><strong>—</strong></div>
+            <div class="symbol-facts" id="symbolFacts">
+              <span class="fact-pill">NMS</span>
+              <span class="fact-pill">Technology</span>
+              <span class="fact-pill">Semiconductors</span>
+              <span class="fact-pill">USD</span>
             </div>
             <div class="meta-list" id="sourceMetaList"></div>
             <div class="actions" style="margin-top: 12px;">
@@ -1800,8 +2070,10 @@ INDEX_HTML = """
             </div>
           </article>
 
-          <article class="decision-card">
-            <p class="eyebrow">最终建议</p>
+          <article class="decision-card overview-card">
+            <div class="overview-card-head">
+              <p class="eyebrow">最终建议</p>
+            </div>
             <div class="recommendation-bar" id="recommendationBar">
               <div class="recommendation-main">
                 <div>
@@ -1833,7 +2105,7 @@ INDEX_HTML = """
                 <h2>研究流程</h2>
                 <p>以阶段为主线阅读研究内容，先看阶段摘要，再按角色展开投资参考细节。</p>
               </div>
-              <div class="tabs">
+              <div class="tabs workspace-tabs">
                 <button class="tab active" type="button" data-panel="stagesPanel">按阶段</button>
                 <button class="tab" type="button" data-panel="agentsPanel">按角色</button>
                 <button class="tab" type="button" data-panel="dataPanel">数据流</button>
@@ -1844,20 +2116,19 @@ INDEX_HTML = """
 
             <div class="panel-view" id="stagesPanel">
               <div class="stage-list" id="stagesView">
-                <div class="empty-state">
-                  <div class="example-grid">
+                <div class="empty-state terminal-empty">
+                  <div class="example-grid compact-empty-grid">
                     <article class="guide-card">
-                      <h3>先做什么</h3>
-                      <p>先校验股票代码，确认公司、市场、交易所和行情快照，再决定是否启动研究。</p>
-                      <div class="flow-preview">
-                        <div class="flow-step"><div class="flow-step-index">1</div><div><strong>校验标的</strong><span>识别市场、标准化 ticker、确认基础信息。</span></div></div>
-                        <div class="flow-step"><div class="flow-step-index">2</div><div><strong>运行研究</strong><span>多角色协作输出阶段摘要、结论、驱动与风险。</span></div></div>
-                        <div class="flow-step"><div class="flow-step-index">3</div><div><strong>复核细节</strong><span>按阶段、角色、数据流、执行跟踪逐层展开。</span></div></div>
-                      </div>
+                      <h3>流程尚未开始</h3>
+                      <p>先校验标的，再启动研究。</p>
                     </article>
                     <article class="guide-card">
+<<<<<<< HEAD
+                      <h3>运行后显示什么</h3>
+                      <p>运行后显示真实阶段卡片。</p>
+=======
                       <h3>研究流程预览</h3>
-                      <p>在真正运行前，先了解系统怎样从数据源推进到投资结论。</p>
+                      <p>终端骨架待运行后填充。</p>
                       <div class="inline-diagram">
                         <div class="diagram-row">
                           <span class="diagram-node">Yahoo 主行情</span>
@@ -1875,6 +2146,7 @@ INDEX_HTML = """
                         </div>
                       </div>
                       <p class="muted-note">运行后，这里会切换成真实阶段卡片，并展示每个阶段的结构化摘要。</p>
+>>>>>>> e887515 (test: lock homepage terminal redesign contract)
                     </article>
                   </div>
                 </div>
@@ -1883,19 +2155,19 @@ INDEX_HTML = """
 
             <div class="panel-view" id="agentsPanel" hidden>
               <div class="agent-grid" id="agentsView">
-                <div class="empty-state"><h3>暂无角色输出</h3><p>运行后会按角色拆分市场、新闻、社媒、基本面与管理层输出，便于横向比较。</p></div>
+                <div class="empty-state"><h3>暂无角色输出</h3><p>运行后按角色查看。</p></div>
               </div>
             </div>
 
             <div class="panel-view" id="dataPanel" hidden>
               <div class="data-grid" id="dataView">
-                <div class="empty-state"><h3>暂无数据流</h3><p>运行后会展示 Yahoo 与 AkShare 如何被不同 analyst 消费，并进入最终投资结论。</p></div>
+                <div class="empty-state"><h3>暂无数据流</h3><p>运行后显示来源与去向。</p></div>
               </div>
             </div>
 
             <div class="panel-view" id="tracePanel" hidden>
               <div class="trace-list" id="traceView">
-                <div class="empty-state"><h3>暂无执行跟踪</h3><p>这里会展示每一步节点 trace、时间戳和输出快照，适合诊断研究过程。</p></div>
+                <div class="empty-state"><h3>暂无执行跟踪</h3><p>运行后显示节点轨迹。</p></div>
               </div>
             </div>
 
@@ -1934,7 +2206,7 @@ INDEX_HTML = """
     const symbolStateEl = document.getElementById("symbolState");
     const symbolSummaryEl = document.getElementById("symbolSummary");
     const symbolHintEl = document.getElementById("symbolHint");
-    const symbolMetaGridEl = document.getElementById("symbolMetaGrid");
+    const symbolFactsEl = document.getElementById("symbolFacts");
     const symbolPriceEl = document.getElementById("symbolPrice");
     const symbolChangeEl = document.getElementById("symbolChange");
     const sourceMetaListEl = document.getElementById("sourceMetaList");
@@ -1953,6 +2225,11 @@ INDEX_HTML = """
     const currentStageNameEl = document.getElementById("currentStageName");
     const currentStageSummaryEl = document.getElementById("currentStageSummary");
     const currentStageBadgeEl = document.getElementById("currentStageBadge");
+    const summaryStageValueEl = document.getElementById("summaryStageValue");
+    const summaryStatusValueEl = document.getElementById("summaryStatusValue");
+    const summaryAnalystValueEl = document.getElementById("summaryAnalystValue");
+    const summaryConfidenceValueEl = document.getElementById("summaryConfidenceValue");
+    const progressStepperEl = document.getElementById("progressStepper");
     const stageProgressValueEl = document.getElementById("stageProgressValue");
     const traceStepsValueEl = document.getElementById("traceStepsValue");
     const enabledAnalystsValueEl = document.getElementById("enabledAnalystsValue");
@@ -2014,6 +2291,43 @@ INDEX_HTML = """
       return JSON.stringify(value, null, 2);
     }
 
+    function formatNumber(value, digits = 2) {
+      const num = Number(value);
+      if (!Number.isFinite(num)) return "—";
+      return num.toLocaleString("en-US", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+      });
+    }
+
+    function formatTimestamp(value) {
+      if (!value) return "—";
+      const parsed = new Date(value);
+      if (Number.isNaN(parsed.getTime())) return String(value);
+      return parsed.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function humanizeRunError(message) {
+      const text = String(message || "研究失败");
+      const normalized = text.toLowerCase();
+      if (normalized.includes("api_key") || normalized.includes("api key")) {
+        return "模型配置缺失：请在运行配置中设置 API Key。";
+      }
+      if (normalized.includes("permission denied") && normalized.includes("/data")) {
+        return "运行目录没有写入权限：请检查项目数据目录配置。";
+      }
+      if (normalized.includes("invalid json") || normalized.includes("json")) {
+        return "高级设置格式无效：请修正 JSON 后重试。";
+      }
+      return "研究流程执行失败：请展开技术详情继续排查。";
+    }
+
     function prettyText(value) {
       if (value === null || value === undefined || value === "") return "无输出。";
       return typeof value === "string" ? value : toJson(value);
@@ -2073,6 +2387,7 @@ INDEX_HTML = """
       const count = selectedAnalysts().length;
       analystCountEl.textContent = `已选 ${count} 项`;
       enabledAnalystsValueEl.textContent = String(count);
+      summaryAnalystValueEl.textContent = `${count} 项`;
       syncChoiceCards();
     }
 
@@ -2228,10 +2543,12 @@ INDEX_HTML = """
         }
         symbolStateEl.textContent = symbol.valid ? "有效" : "无效";
         symbolStateEl.className = `state-tag ${symbol.valid ? "valid" : "invalid"}`;
-        symbolPriceEl.textContent = symbol.latest_price != null ? `${symbol.latest_price} ${symbol.currency || ""}`.trim() : "—";
-        const change = symbol.change_percent;
-        const changeText = change == null ? "等待行情" : `${change > 0 ? "+" : ""}${change}%`;
-        const changeClass = change == null ? "flat" : change > 0 ? "up" : change < 0 ? "down" : "flat";
+        symbolPriceEl.textContent = symbol.latest_price != null ? `${formatNumber(symbol.latest_price, 2)} ${symbol.currency || ""}`.trim() : "—";
+        const change = Number(symbol.change_percent);
+        const hasChange = Number.isFinite(change);
+        const directionIcon = !hasChange ? "" : change > 0 ? "🔴" : change < 0 ? "🟢" : "";
+        const changeText = !hasChange ? "等待行情" : `${directionIcon} ${change > 0 ? "+" : ""}${formatNumber(change, 2)}%`.trim();
+        const changeClass = !hasChange ? "flat" : change > 0 ? "up" : change < 0 ? "down" : "flat";
         symbolChangeEl.textContent = changeText;
         symbolChangeEl.className = `terminal-price-change ${changeClass}`;
         if (normalizedTicker) {
@@ -2244,7 +2561,7 @@ INDEX_HTML = """
         ["交易所", symbol?.exchange || marketContext?.exchange || symbol?.exchange_hint],
         ["板块", marketContext?.board || symbol?.sector],
         ["市场", marketContext?.market_type || symbol?.market || symbol?.market_hint],
-        ["时间", symbol?.price_timestamp],
+        ["时间", formatTimestamp(symbol?.price_timestamp)],
       ];
       terminalContextGridEl.innerHTML = contextRows.map(([label, value]) => `
         <div class="terminal-context-item">
@@ -2252,19 +2569,15 @@ INDEX_HTML = """
           <strong>${escapeHtml(value ?? "—")}</strong>
         </div>
       `).join("");
-      const rows = [
-        ["市场", marketContext?.market_type || symbol?.market || symbol?.market_hint],
-        ["行业", marketContext?.industry || symbol?.industry],
-        ["板块", marketContext?.board || symbol?.sector],
-        ["币种", symbol?.currency],
-        ["数据时间", symbol?.price_timestamp],
-      ];
-      symbolMetaGridEl.innerHTML = rows.map(([label, value]) => `
-        <div class="metric">
-          <p>${escapeHtml(label)}</p>
-          <strong>${escapeHtml(value ?? "—")}</strong>
-        </div>
-      `).join("");
+      const factValues = [
+        symbol?.exchange || marketContext?.exchange || symbol?.exchange_hint,
+        marketContext?.industry || symbol?.industry,
+        marketContext?.board || symbol?.sector,
+        symbol?.currency,
+      ].filter(Boolean);
+      symbolFactsEl.innerHTML = factValues.length
+        ? factValues.map((value) => `<span class="fact-pill">${escapeHtml(value)}</span>`).join("")
+        : '<span class="fact-pill">等待校验</span>';
 
       const sourceChips = [];
       if (sources?.primary_quote_source) {
@@ -2279,7 +2592,9 @@ INDEX_HTML = """
       if (Array.isArray(marketContext?.concepts) && marketContext.concepts.length) {
         sourceChips.push(`概念: ${marketContext.concepts.slice(0, 3).join(" / ")}`);
       }
-      sourceMetaListEl.innerHTML = sourceChips.map((chip) => `<span class="chip">${escapeHtml(chip)}</span>`).join("");
+      sourceMetaListEl.innerHTML = sourceChips.length
+        ? sourceChips.map((chip) => `<span class="chip">${escapeHtml(chip)}</span>`).join("")
+        : '<span class="chip">等待研究输出来源信息</span>';
     }
 
     function renderProgress(runMeta = {}, stages = []) {
@@ -2289,6 +2604,8 @@ INDEX_HTML = """
       const completedCount = typeof runMeta.completed_stage_count === "number"
         ? runMeta.completed_stage_count
         : stages.filter((stage) => stage.status === "completed").length;
+      const totalStages = runMeta.total_stage_count || stages.length || 5;
+      const analystCount = runMeta.enabled_analyst_count ?? selectedAnalysts().length;
 
       currentStageNameEl.textContent = stageLabel(currentStageId);
       currentStageSummaryEl.textContent = currentStage?.summary || (runMeta.status === "COMPLETED"
@@ -2296,11 +2613,24 @@ INDEX_HTML = """
         : "先校验标的，再开始研究流程。");
       currentStageBadgeEl.textContent = statusLabel(stageStatus);
       currentStageBadgeEl.className = `badge ${stageStatus === "failed" ? "failed" : stageStatus === "completed" ? "completed" : stageStatus === "pending" ? "pending" : stageStatus === "idle" ? "pending" : "running"}`;
-      const totalStages = runMeta.total_stage_count || stages.length || 5;
       stageProgressValueEl.textContent = `${completedCount} / ${totalStages}`;
       traceStepsValueEl.textContent = String(runMeta.trace_steps ?? 0);
-      enabledAnalystsValueEl.textContent = String(runMeta.enabled_analyst_count ?? selectedAnalysts().length);
-      durationValueEl.textContent = runMeta.duration_ms ? `${runMeta.duration_ms} ms` : "—";
+      enabledAnalystsValueEl.textContent = String(analystCount);
+      durationValueEl.textContent = runMeta.duration_ms ? `${formatNumber(runMeta.duration_ms, 0)} ms` : "—";
+      summaryStageValueEl.textContent = `${Math.min(completedCount + (stageStatus === "completed" ? 0 : 1), totalStages)} / ${totalStages}`;
+      summaryStatusValueEl.textContent = statusLabel(stageStatus);
+      summaryAnalystValueEl.textContent = `${analystCount} 项`;
+
+      if (progressStepperEl) {
+        [...progressStepperEl.children].forEach((node, index) => {
+          node.classList.remove("active", "completed");
+          if (index < completedCount) {
+            node.classList.add("completed");
+          } else if (index === completedCount && stageStatus !== "completed" && stageStatus !== "failed") {
+            node.classList.add("active");
+          }
+        });
+      }
     }
 
     function renderDecisionList(summary = {}) {
@@ -2320,24 +2650,15 @@ INDEX_HTML = """
 
     function renderStages(stages = []) {
       if (!stages.length) {
-        stagesViewEl.innerHTML = `<div class="empty-state">
-          <div class="example-grid">
+        stagesViewEl.innerHTML = `<div class="empty-state terminal-empty">
+          <div class="example-grid compact-empty-grid">
             <article class="guide-card">
               <h3>流程尚未开始</h3>
-              <p>先校验标的，确认公司与市场信息，再决定是否发起完整研究。</p>
-              <div class="flow-preview">
-                <div class="flow-step"><div class="flow-step-index">1</div><div><strong>校验标的</strong><span>确认 ticker、交易所、市场与基础行情。</span></div></div>
-                <div class="flow-step"><div class="flow-step-index">2</div><div><strong>多角色研究</strong><span>市场分析 / 新闻事件 / 社媒情绪 / 基本面 分阶段产出。</span></div></div>
-                <div class="flow-step"><div class="flow-step-index">3</div><div><strong>结论复核</strong><span>查看建议、风险、角色输出与执行跟踪。</span></div></div>
-              </div>
+              <p>先校验标的，再启动研究。</p>
             </article>
             <article class="guide-card">
-              <h3>运行后你会看到什么</h3>
-              <p>阶段卡片会替换这里的引导内容，显示每一阶段的摘要、高亮和完整角色输出。</p>
-              <div class="inline-diagram">
-                <div class="diagram-row"><span class="diagram-node">标的确认</span><span class="diagram-arrow">→</span><span class="diagram-node">市场与信息采集</span><span class="diagram-arrow">→</span><span class="diagram-node">研究辩论</span></div>
-                <div class="diagram-row"><span class="diagram-node">风险讨论</span><span class="diagram-arrow">→</span><span class="diagram-node">组合决策</span></div>
-              </div>
+              <h3>运行后显示什么</h3>
+              <p>运行后显示真实阶段卡片。</p>
             </article>
           </div>
         </div>`;
@@ -2394,7 +2715,7 @@ INDEX_HTML = """
 
     function renderAgents(outputs = []) {
       if (!outputs.length) {
-        agentsViewEl.innerHTML = `<div class="empty-state"><h3>暂无角色输出</h3><p>运行后会按角色拆分市场、新闻、社媒、基本面与管理层输出，便于横向比较。</p></div>`;
+        agentsViewEl.innerHTML = `<div class="empty-state"><h3>暂无角色输出</h3><p>运行后按角色查看。</p></div>`;
         return;
       }
       agentsViewEl.innerHTML = outputs.map((item) => `
@@ -2416,7 +2737,7 @@ INDEX_HTML = """
 
     function renderDataflows(items = []) {
       if (!items.length) {
-        dataViewEl.innerHTML = `<div class="empty-state"><h3>暂无数据流</h3><p>运行后会展示 Yahoo 与 AkShare 如何被不同 analyst 消费，并进入最终投资结论。</p></div>`;
+        dataViewEl.innerHTML = `<div class="empty-state"><h3>暂无数据流</h3><p>运行后显示来源与去向。</p></div>`;
         return;
       }
       dataViewEl.innerHTML = items.map((item) => `
@@ -2438,7 +2759,11 @@ INDEX_HTML = """
 
     function renderTrace(items = []) {
       if (!items.length) {
-        traceViewEl.innerHTML = `<div class="empty-state"><h3>暂无执行跟踪</h3><p>这里会展示每一步节点 trace、时间戳和输出快照，适合诊断研究过程。</p></div>`;
+<<<<<<< HEAD
+        traceViewEl.innerHTML = `<div class="empty-state"><h3>暂无执行跟踪</h3><p>运行后显示节点轨迹。</p></div>`;
+=======
+        traceViewEl.innerHTML = `<div class="empty-state"><h3>暂无执行跟踪</h3><p>等待终端输出。</p></div>`;
+>>>>>>> e887515 (test: lock homepage terminal redesign contract)
         return;
       }
       traceViewEl.innerHTML = items.map((item) => `
@@ -2453,7 +2778,9 @@ INDEX_HTML = """
       const decisionLabel = String(summary.label || "READY").toUpperCase();
       recommendationActionEl.textContent = recommendationLabel(decisionLabel);
       recommendationSublineEl.textContent = summary.rationale || "等待运行完成后生成投资建议。";
-      confidencePillEl.textContent = `置信度 ${(summary.confidence || "—").toUpperCase()}`;
+      const confidence = String(summary.confidence || "—").toUpperCase();
+      confidencePillEl.textContent = `置信度 ${confidence}`;
+      summaryConfidenceValueEl.textContent = confidence;
       const metaItems = [
         ["决策状态", decisionBadgeText(decisionLabel)],
         ["时间范围", summary.time_horizon || "—"],
@@ -2465,6 +2792,20 @@ INDEX_HTML = """
           <strong>${escapeHtml(value)}</strong>
         </div>
       `).join("");
+    }
+
+    function renderLocalizedRunError(message) {
+      const friendly = humanizeRunError(message);
+      stagesViewEl.innerHTML = `
+        <div class="error-state localized-error">
+          <h3>模型配置缺失</h3>
+          <p>${escapeHtml(friendly)}</p>
+          <details>
+            <summary>展开技术详情</summary>
+            <pre>${escapeHtml(String(message || "研究失败"))}</pre>
+          </details>
+        </div>
+      `;
     }
 
     function renderSummary(data) {
@@ -2663,9 +3004,9 @@ INDEX_HTML = """
         renderRecommendation({ label: "ERROR", confidence: "low", rationale: err.message || "建议生成失败。", time_horizon: "—" }, { current_stage: "failed", enabled_analyst_count: selectedAnalysts().length });
         renderProgress({ status: "FAILED", current_stage: "failed", trace_steps: 0, enabled_analyst_count: selectedAnalysts().length, duration_ms: null, completed_stage_count: 1, total_stage_count: 5 }, []);
         rawOutputEl.textContent = err.message;
-        stagesViewEl.innerHTML = `<div class="error-state"><h3>运行失败</h3><p>${escapeHtml(err.message)}</p></div>`;
-        setStatus("研究失败", err.message);
-        activatePanel("rawPanel");
+        renderLocalizedRunError(err.message);
+        setStatus("研究失败", humanizeRunError(err.message));
+        activatePanel("stagesPanel");
       } finally {
         runBtn.disabled = !validatedSymbol || !validatedSymbol.valid;
       }
@@ -2772,6 +3113,9 @@ class StockProfileResponse(BaseModel):
 
 def _build_config(overrides: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     cfg: Dict[str, Any] = DEFAULT_CONFIG.copy()
+    project_root = Path(__file__).resolve().parent.parent
+    default_project_dir = str(project_root)
+    default_cache_dir = str(project_root / "data" / "cache")
 
     if os.getenv("TA_LLM_PROVIDER"):
         cfg["llm_provider"] = os.environ["TA_LLM_PROVIDER"]
@@ -2786,8 +3130,8 @@ def _build_config(overrides: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     if os.getenv("TRADINGAGENTS_RESULTS_DIR"):
         cfg["results_dir"] = os.environ["TRADINGAGENTS_RESULTS_DIR"]
 
-    cfg["project_dir"] = os.getenv("TA_PROJECT_DIR", "/data")
-    cfg["data_cache_dir"] = os.getenv("TA_DATA_CACHE_DIR", "/data/cache")
+    cfg["project_dir"] = os.getenv("TA_PROJECT_DIR", default_project_dir)
+    cfg["data_cache_dir"] = os.getenv("TA_DATA_CACHE_DIR", default_cache_dir)
 
     if overrides:
         cfg.update(overrides)

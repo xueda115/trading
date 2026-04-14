@@ -139,6 +139,24 @@
 - 新增历史详情接口 `GET /history/{history_id}/payload`，可直接读取某次已保存运行的完整结果，不必重新执行 agent。
 - 新增历史记录页面 `GET /history` 和历史详情页面 `GET /history/{history_id}`，支持从主研究台进入历史检索与只读回看流程。
 
+## 2026-04-14
+
+### Homepage status strip and localized error polish
+- 首页“当前进度”区域新增顶部关键状态栏，统一展示研究阶段、当前状态、分析视角和置信度，并由前端实时联动更新。
+- 新增 5 步横向 progress stepper，用于直观显示标的确认、信息采集、研究辩论、风险讨论、组合决策的推进状态。
+- 将标的基础信息从旧的网格指标改为紧凑 `fact pills`，压缩为交易所 / 行业 / 板块 / 币种标签组，减少视觉跳动并提升终端感。
+- 新增前端 `formatNumber(...)` 与 `formatTimestamp(...)` helper，统一价格、涨跌幅、耗时与时间字段的展示格式。
+- 将运行失败态替换为中文可折叠错误面板：优先展示用户可理解的中文原因，同时保留“展开技术详情”查看原始报错。
+- 失败时现在保留在“研究流程”面板内展示错误，不再自动跳到 raw payload 视图，便于直接定位问题。
+
+## 2026-04-14
+
+### Homepage terminal UI redesign
+- 将首页顶部从状态条堆叠改为真正的主导航，`历史记录 / 查看历史研究` 现在作为明确可点击入口固定在顶部主导航中，不再伪装成普通状态 chip。
+- 将左侧输入区压缩为更像 command rail 的结构，减少解释性文案，保留 ticker、日期、分析视角、高级设置和主 CTA 的清晰层级。
+- 重构右上 overview 区的骨架与样式，对 symbol name、summary、recommendation subline、final rationale、meta cells/source chips 增加稳定展示高度与行数约束，降低空态/加载后抖动。
+- 精简研究流程工作区的空态说明与 tab 层级，让首页更像专业投研终端而不是 demo 页面，同时不改变现有 history / realtime progress 路由契约。
+
 ## 追加规则
 - 后续每次修改，按日期追加新小节。
 - 每节尽量写清楚：改了什么、影响哪里、用户能看到什么变化。
