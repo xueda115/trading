@@ -24,15 +24,18 @@ class RunHistoryFrontendTest(unittest.TestCase):
         self.assertIn('研究标的', html)
         self.assertIn('分析视角', html)
         self.assertIn('高级设置', html)
-        self.assertIn('开始研究', html)
+        self.assertIn('开始分析', html)
         self.assertNotIn('避免错误 ticker 直接消耗分析资源', html)
         self.assertNotIn('当前运行时会显示模型提供方与主分析模型，便于确认研究环境。', html)
     def test_index_html_uses_primary_history_nav_and_single_main_cta(self):
         html = main.INDEX_HTML
         self.assertIn('class="nav-action" href="/history"', html)
         self.assertEqual(html.count('class="btn-primary cta" id="runBtn"'), 1)
-        self.assertIn('先校验标的', html)
-        self.assertIn('先校验，再开始研究。', html)
+        self.assertIn('id="validateBtn"', html)
+        self.assertIn('>校验<', html)
+        self.assertIn('>状态<', html)
+        self.assertIn('>重置<', html)
+        self.assertIn('先完成标的校验，再启动分析。', html)
         self.assertNotIn('局域网 API 已暴露', html)
 
     def test_index_html_uses_stable_overview_shell_and_compact_meta_fields(self):
@@ -48,7 +51,7 @@ class RunHistoryFrontendTest(unittest.TestCase):
         html = main.INDEX_HTML
         self.assertIn('class="summary-strip"', html)
         self.assertIn('id="summaryStrip"', html)
-        self.assertIn('研究阶段', html)
+        self.assertIn('分析阶段', html)
         self.assertIn('当前状态', html)
         self.assertIn('分析视角', html)
         self.assertIn('置信度', html)
